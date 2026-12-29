@@ -16,6 +16,7 @@ jobs:
     env:
       TZ: Asia/Seoul
       PYTHONUTF8: '1'
+      WAIT: '12'
       # 해외 서버를 막는 곳은 여기서 읽지 않는다. 우회하지 않는다. 이컴퓨터.json으로 받은 것을 합친다.
       SKIP_SRC: 전국 가족센터,한국건강가정진흥원,인천도시공사(iH)
     steps:

@@ -55,6 +55,7 @@ def allowed(robots, path):
             if re.match(pat, path): best = max(best, (len(v), ok))
     return best[1]
 
+WAIT = int(os.environ.get('WAIT', '30'))                       # 깃허브에서는 짧게 기다린다. 못 읽은 곳은 사무국 컴퓨터 기록이 메운다
 class Web:
     def __init__(s, gap=1.0):
         s.gap, s.last, s.rob = gap, 0, {}
@@ -64,9 +65,9 @@ class Web:
             time.sleep(max(0, s.gap - (time.time() - s.last))); s.last = time.time()
             try:
                 body = data if isinstance(data, bytes) else up.urlencode(data).encode() if data is not None else None
-                with s.op.open(ur.Request(url, body, head or {}), timeout=30) as r: return r.read().decode('utf-8', 'replace')
+                with s.op.open(ur.Request(url, body, head or {}), timeout=WAIT) as r: return r.read().decode('utf-8', 'replace')
             except Exception as e:
-                if getattr(e, 'code', 0) in (400, 401, 403, 404) or n == 3: raise
+                if getattr(e, 'code', 0) in (400, 401, 403, 404) or n >= (3 if WAIT == 30 else 2): raise
                 time.sleep(5 * n)
     def get(s, url, data=None, head=None):
         u = up.urlsplit(url); root = f'{u.scheme}://{u.netloc}'
