@@ -4,7 +4,7 @@
 import datetime as dt, json, os, re, shutil
 from 수집 import ONE, BASE, write, NOAPPLY
 from 출처_추가 import region
-from 대상 import tags, SMALL, RENT, OLD, GIVE, FAMILY, GROUP
+from 대상 import tags, OLD_SRC, MIDDLE_SRC, SMALL, RENT, OLD, GIVE, FAMILY, GROUP
 WIDE = re.compile(ONE.pattern + r'|고립|은둔|고독사|외로움|기지개센터|혼자\s*사는|나홀로|독거')
 SOLO = re.compile(r'청년|대학생|기숙사|1\s*인')           # 혼자 사는 사람이 신청하는 유형의 주택
 HOLD = re.compile(r'연구\s*참여자|실험|용역|채용|결과|선정자|당첨|종료|마무리|(?<!보)수료|온라인\s*마감|접수\s*마감|모집\s*마감|설문|우선협상|게시요청|맞손|완료|입주기업|홍보단|고령친화도시|위탁|협약|공동생활가정')
@@ -17,7 +17,7 @@ def ids(name):
 def to(x): return tags(x['제목'], x['대상'], x['출처'], x['유형'], x['출처'] in PORTAL or bool(x.get('본문1인')))
 def helps(x):
     """1인가구 전용은 아니지만 혼자 사는 사람도 신청할 수 있는 소형가구·청년·중장년·노년 지원"""
-    t = x['제목']; return bool(to(x)) and bool(GIVE.search(t) or x['출처'] in ('온통청년', '서울시50플러스재단')) and not (FAMILY.search(t) or GROUP.search(t))
+    t = x['제목']; return bool(to(x)) and bool(GIVE.search(t) or x['출처'] in ('온통청년',) + OLD_SRC + MIDDLE_SRC) and not (FAMILY.search(t) or GROUP.search(t))
 def why_not(x, today, up=(), down=()):
     """올리지 않을 까닭을 돌려준다. 빈 문자열이면 올린다."""
     k = x['출처'] + ':' + x['번호']
@@ -31,8 +31,8 @@ def why_not(x, today, up=(), down=()):
     if '지난 글인지' in w: return '지난 글인지 확인 필요'
     if x['유형'] not in NOAPPLY and x['유형'] != '주거' and not x['접수마감'] and not x.get('상시'):
         if x['게시일'] < (today - dt.timedelta(14)).isoformat(): return '접수 날짜가 없고 게시한 지 14일이 지남'
-    m = re.search(r'(?<!\d)(1[0-2]|[1-9])월', t)
-    if m and not x['접수마감'] and x['유형'] not in NOAPPLY and int(m[1]) not in (today.month, today.month % 12 + 1): return '제목의 달이 지남'
+    m = re.search(r'(?:(?<!\d)(1[0-2]|[1-9])월?\s*[-~∼]\s*)?(?<!\d)(1[0-2]|[1-9])월', t)      # 「1-2월」은 둘 중 하나만 맞아도 된다
+    if m and not x['접수마감'] and x['유형'] not in NOAPPLY and not {int(v) for v in m.groups() if v} & {today.month, today.month % 12 + 1}: return '제목의 달이 지남'
     if x['유형'] == '주거':
         if not (SOLO.search(t) or RENT.search(t) or SMALL.search(t) or OLD.search(t)): return '1인가구가 신청할 수 있는지 확인 필요'
         if not x['접수마감'] and x['게시일'] < (today - dt.timedelta(30)).isoformat(): return '게시한 지 30일이 지남'
