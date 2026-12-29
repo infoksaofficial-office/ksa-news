@@ -24,8 +24,8 @@ class 출처(unittest.TestCase):
         o = m.incheon(W(h), T); s.assertEqual((o[0]['지역'], o[0]['접수마감']), ('인천 연수구', '2026-12-31'))
     def test_온통_마감과_무관한_글은_뺀다(s):
         p = dict(DOCID='9', PLCY_NM='이사비', ADD_APLY_QLFC_CND_CN='1인가구', STDG_NM='서울특별시 중구', APLY_PRD_SE_CD='진행중', APLY_PRD_BGNG_YMD='20261201', APLY_PRD_END_YMD='20270110', SPRT_TRGT_MIN_AGE='19', SPRT_TRGT_MAX_AGE='39')
-        L = [p, dict(p, DOCID='8', APLY_PRD_END_YMD='20261201'), dict(p, DOCID='7', ADD_APLY_QLFC_CND_CN='없음')]
-        o = m.ontong(W(json.dumps({'searchResult': {'youthpolicy': L}})), T); s.assertEqual([(x['번호'], x['대상']) for x in o], [('9', '19~39세 / 1인가구')])
+        L = [p, dict(p, DOCID='8', APLY_PRD_END_YMD='20261201'), dict(p, DOCID='7', PLCY_NM='신혼부부 이사비', ADD_APLY_QLFC_CND_CN='없음'), dict(p, DOCID='6', PLCY_NM='청년문화센터 건립', ADD_APLY_QLFC_CND_CN='없음'), dict(p, DOCID='5', ADD_APLY_QLFC_CND_CN='없음')]
+        o = m.ontong(W(json.dumps({'searchResult': {'youthpolicy': L}})), T); s.assertEqual([(x['번호'], x['대상']) for x in o], [('9', '19~39세 / 1인가구'), ('5', '19~39세 / 없음')])
     def test_목록이_비면_실패로_알린다(s):
         for f in (m.mods, m.nafi, m.incheon, m.kihf): s.assertRaises(RuntimeError, f, W('<html></html>'), T)
 class 고르기(unittest.TestCase):
@@ -34,8 +34,20 @@ class 고르기(unittest.TestCase):
         s.assertEqual(s.ok(), ''); s.assertEqual(s.ok(제목='이사비 지원', 대상='1인가구'), ''); s.assertEqual(s.ok(출처='서울 1인가구 포털', 제목='요리 교실'), '')
         s.assertEqual(s.ok(유형='주거', 제목='청년 매입임대 입주자 모집', 게시일='2026-12-28', 접수마감=''), '')
     def test_올리지_않는다(s):
-        for k in (dict(제목='이사비 지원'), dict(접수마감='2026-12-28'), dict(제목='1인가구 연구 참여자 모집'), dict(유형='주거', 제목='국민임대 모집', 게시일='2026-12-28'), dict(사라짐='2026-12-29'),
+        for k in (dict(제목='이사비 지원', 대상='', 출처='전국 가족센터'), dict(제목='신혼부부 이사비 지원', 대상=''), dict(제목='장애인 이동 지원', 대상=''), dict(접수마감='2026-12-28'), dict(제목='1인가구 연구 참여자 모집'), dict(유형='주거', 제목='10년 공공임대 모집', 게시일='2026-12-28'), dict(사라짐='2026-12-29'),
                   dict(유형='주거', 제목='청년주택 모집', 게시일='2026-11-01', 접수마감=''), dict(유형='정책·통계', 게시일='2026-09-01'), dict(대기사유=['접수 날짜가 없어 지난 글인지 확인 필요'])): s.assertNotEqual(s.ok(**k), '', k)
+    def test_넓힌_대상(s):
+        for t in ('소형가구 관리비 지원', '중장년 건강검진 지원', '홀로 사는 어르신 반찬 배달'): s.assertEqual(s.ok(제목=t, 대상='', 출처='전국 가족센터'), '', t)
+        s.assertEqual(s.ok(유형='주거', 제목='국민임대 예비입주자 모집', 게시일='2026-12-28'), '')
+    def test_대상_이름표(s):
+        f = lambda *a: g.tags(*a)
+        s.assertEqual(f('1인가구 상담', '19~39세 청년'), ['1인가구', '청년']); s.assertEqual(f('독거노인 도시락'), ['1인가구', '노년']); s.assertEqual(f('행복주택 모집', '', '', '주거'), ['소형가구'])
+        s.assertEqual(f('공공근로', '1인 가구 기준 중위소득 60% 이하'), []); s.assertEqual(f('신중년 일자리'), ['중장년']); s.assertEqual(f('기타 모임', '40~50대,60대 이상'), ['중장년', '노년'])
+    def test_지도_이름(s):
+        s.assertEqual([g.place(v) for v in ('전남 서구', '전남광주통합특별시 광산구', '인천광역시 중구', '전남 강진군')], ['전남·광주 광주서구', '전남·광주 광주광산구', '인천', '전남·광주 강진군'])
+    def test_제목의_시군구를_먼저_쓴다(s):
+        f = lambda t, a, o='', src='온통청년': g.area_of(it(제목=t, 지역=a, 기관=o, 출처=src))
+        s.assertEqual([f('서산시 청년 이사비', '충남 태안군'), f('만원임대주택', '전국', '전남광주통합특별시 화순군'), f('도봉구청 <2027 지원>', '서울', '', '청년몽땅정보통'), f('청년 다시 시작', '경기')], ['충남 서산시', '전남·광주 화순군', '서울 도봉구', '경기'])
     def test_지난_행사와_헷갈리는_낱말(s):
         old = dict(출처='경기도 1인가구 포털', 접수시작='', 접수마감='')
         s.assertTrue(s.ok(게시일='2026-11-04', **old)); s.assertEqual(s.ok(게시일='2026-12-28', **old), ''); s.assertTrue(s.ok(제목='1인가구 9월 프로그램', 게시일='2026-12-28', **old))

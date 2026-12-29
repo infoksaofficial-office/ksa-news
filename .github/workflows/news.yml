@@ -21,6 +21,7 @@ jobs:
       SKIP_SRC: 전국 가족센터,한국건강가정진흥원,인천도시공사(iH)
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }      # 앞 실행이 남긴 기록에서 이어 간다
       - name: 수집하고 화면 만들기 (일부 출처 실패는 넘어간다)
         run: python3 수집.py || [ $? -eq 2 ]
       - name: 기록 저장
