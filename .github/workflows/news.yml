@@ -1,0 +1,37 @@
+name: 1인가구 소식 자동 게시
+on:
+  schedule:
+    - cron: '37 0,5 * * *'      # 한국 시각 날마다 09:37, 14:37 (정각은 붐벼서 피한다)
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: news, cancel-in-progress: false }
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    env:
+      TZ: Asia/Seoul
+      PYTHONUTF8: '1'
+      # 해외 서버를 막는 곳은 여기서 읽지 않는다. 우회하지 않는다. 이컴퓨터.json으로 받은 것을 합친다.
+      SKIP_SRC: 전국 가족센터,한국건강가정진흥원,인천도시공사(iH)
+    steps:
+      - uses: actions/checkout@v4
+      - name: 수집하고 화면 만들기 (일부 출처 실패는 넘어간다)
+        run: python3 수집.py || [ $? -eq 2 ]
+      - name: 기록 저장
+        run: |
+          tail -1 결과/실행기록.txt
+          git config user.name news-bot; git config user.email news-bot@users.noreply.github.com
+          git add 결과/기록.json 결과/실행기록.txt 홈페이지
+          git diff --cached --quiet || git commit -qm "소식 갱신"
+          git pull -q --rebase origin main
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: 홈페이지 }
+      - id: d
+        uses: actions/deploy-pages@v4
