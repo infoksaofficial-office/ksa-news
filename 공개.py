@@ -53,10 +53,13 @@ def choose(cur, today, up=(), down=()):
         if r: no.append((r, x)); continue
         seen[k] = seen[n] = 1; out.append(card(x))
     return out, no
+def join(a, b):                                              # 같은 소식은 더 최근에 확인한 쪽을 쓴다
+    t = lambda x: max(x.get('확인', ''), x.get('사라짐', ''))
+    return {**a, **{k: x for k, x in b.items() if k not in a or t(x) > t(a[k])}}
 def build(cur, now, today):
     os.makedirs(SITE, exist_ok=True); p = os.path.join(BASE, '이컴퓨터.json')
-    if os.path.exists(p):                                    # 깃허브에서 막히는 곳은 사무국 컴퓨터가 읽어 보낸 것을 합친다
-        with open(p, encoding='utf-8') as f: cur = {**cur, **json.load(f)}
+    if os.path.exists(p):                                    # 깃허브가 못 읽은 곳을 메우려고 사무국 컴퓨터가 보낸 것을 합친다
+        with open(p, encoding='utf-8') as f: cur = join(cur, json.load(f))
     out, no = choose(cur, today, ids('올림.txt'), ids('내림.txt'))
     if os.path.isdir(os.path.join(BASE, '화면자료')): shutil.copytree(os.path.join(BASE, '화면자료'), SITE, dirs_exist_ok=True)   # 지도와 그림
     data = dict(updated=now, items=out); js = json.dumps(data, ensure_ascii=False, separators=(',', ':'))

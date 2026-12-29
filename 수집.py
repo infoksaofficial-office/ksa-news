@@ -271,7 +271,7 @@ def merge(old, items, ok, now):
         x['새소식'] = o is None and (bool(old) or (x['게시일'] or x['접수시작']) >= first)   # 첫 실행은 최근 7일만 새 소식으로 본다
         x['바뀜'] = [f'{f}: {o.get(f)} → {x[f]}' for f in WATCH if o and o.get(f) != x[f]]
         x['새소식날'] = now if x['새소식'] else (o or {}).get('새소식날', '')
-        x['사라짐'] = ''; cur[k] = x
+        x['사라짐'] = ''; x['확인'] = now; cur[k] = x
     for k, o in old.items():
         if k in cur: continue
         o = dict(o, 새소식=False, 바뀜=[])
@@ -341,7 +341,7 @@ def run():
     import 공개; 공개.build(cur, now, today)
     new = [x for x in cur.values() if x['새소식'] and not x['판정'].startswith('제외')]
     with open(os.path.join(OUT, '실행기록.txt'), 'a', encoding='utf-8') as f:
-        f.write(f"{now} 새 소식 {len(new)} 자동가능 {sum(x['판정']=='자동 가능' for x in new)} | " + ' '.join(f"{h['출처']}={h['상태']}({h['건수']})" for h in health) + '\n')
+        f.write(f"{now} 새 소식 {len(new)} 자동가능 {sum(x['판정']=='자동 가능' for x in new)} | " + ' '.join(f"{h['출처']}={h['상태']}({h['건수']})" for h in health) + '\n' + ''.join(f"  실패 {h['출처']}: {h['설명']}\n" for h in health if h['상태'] != '정상'))
     return 0 if all(h['상태'] == '정상' for h in health) else 2
 if __name__ == '__main__':
     try: sys.exit(run())

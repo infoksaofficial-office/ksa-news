@@ -54,6 +54,10 @@ class 고르기(unittest.TestCase):
             try: o, _ = g.build({'a': it()}, '2026-12-29 10:00', T)
             finally: g.BASE, g.SITE = b, site
         s.assertEqual(sorted(x['title'] for x in o), ['1인가구 요리교실', '청년 1인가구 이사비 지원'])
+    def test_더_최근에_확인한_쪽을_쓴다(s):
+        a = {'1': dict(확인='2026-12-30 09:40', n='깃허브'), '2': dict(확인='2026-12-29 09:40', n='깃허브'), '3': dict(확인='2026-12-29 09:40', 사라짐='2026-12-30 09:40', n='깃허브')}
+        b = {'1': dict(확인='2026-12-30 09:20', n='컴퓨터'), '2': dict(확인='2026-12-30 09:20', n='컴퓨터'), '3': dict(확인='2026-12-30 09:20', n='컴퓨터'), '4': dict(확인='2026-12-30 09:20', n='컴퓨터')}
+        s.assertEqual([x['n'] for x in g.join(a, b).values()], ['깃허브', '컴퓨터', '깃허브', '컴퓨터'])
     def test_다른_구의_같은_이름은_둘_다_올린다(s): s.assertEqual(len(g.choose({'a': it(지역='인천 서해구'), 'b': it(번호='2', 지역='인천 검단구')}, T)[0]), 2)
     def test_사람이_정한_것이_이긴다(s):
         x = it(제목='이사비 지원'); s.assertEqual(g.why_not(x, T, up={'온통청년:1'}), ''); s.assertTrue(g.why_not(it(), T, down={'온통청년:1'})); s.assertTrue(g.why_not(it(접수마감='2026-12-01'), T, up={'온통청년:1'}))

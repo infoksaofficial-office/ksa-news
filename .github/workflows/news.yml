@@ -24,7 +24,7 @@ jobs:
         run: python3 수집.py || [ $? -eq 2 ]
       - name: 기록 저장
         run: |
-          tail -1 결과/실행기록.txt
+          tail -12 결과/실행기록.txt
           git config user.name news-bot; git config user.email news-bot@users.noreply.github.com
           git add 결과/기록.json 결과/실행기록.txt 홈페이지
           git diff --cached --quiet || git commit -qm "소식 갱신"
