@@ -10,3 +10,7 @@
 ## 지도 자료
 
 본 데이터는 통계청 통계지리정보서비스(SGIS, https://sgis.kostat.go.kr)에서 공공누리 제1유형으로 개방한 행정동 경계를 가공한 것이며(가공: vuski/admdongkor, https://github.com/vuski/admdongkor), CC BY 4.0으로 배포됩니다. 1인가구협회가 시군구로 묶고 단순하게 했습니다(2026년 10월 1일 기준).
+
+## 1인가구 숫자
+
+국가데이터처 인구총조사 「성 및 연령별 1인가구 - 시군구」(https://kosis.kr/statHtml/statHtml.do?orgId=101&tblId=DT_1PL1502), 2025년 11월 1일 기준. 1인가구협회가 지도 지역에 맞춰 더했습니다. 2026년에 나뉜 인천의 구는 옛 구 숫자를 보여 줍니다.

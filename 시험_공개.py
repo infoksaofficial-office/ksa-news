@@ -87,7 +87,7 @@ class 고르기(unittest.TestCase):
             g.build({'a': it(제목='1인가구 </script><b>')}, '2026-12-29 09:20', T)
             with open(os.path.join(d, 'index.html'), encoding='utf-8') as f: h = f.read()
         finally: g.SITE = keep
-        s.assertNotIn('</script><b>', h); s.assertEqual(h.count('</script>'), 2)
+        s.assertNotIn('</script><b>', h); s.assertEqual(h.count('</script>'), 3)
     def test_본문의_접수_날짜를_읽는다(s):
         from 출처_추가 import span
         for t, p, v in [('접수기간: 2027. 1. 6.(수) ~ 1. 8.(금) 9:00~16:00', '2026-12-07', ('2027-01-06', '2027-01-08')), ('접수기간 : 26. 12. 8.(화) ~ 16.(수), 마감일', '2026-12-08', ('2026-12-08', '2026-12-16')),
@@ -158,4 +158,11 @@ class 고르기(unittest.TestCase):
         with open(m.__file__, encoding='utf-8') as f: b = ast.parse(f.read()).body
         n = [t.id for x in b if isinstance(x, ast.Assign) for t in x.targets if isinstance(t, ast.Name)] + [x.name for x in b if isinstance(x, (ast.FunctionDef, ast.ClassDef))]
         s.assertEqual(len(n), len(set(n)))
+    def test_지도의_모든_지역에_1인가구_숫자가_있다(s):
+        import json, os, re
+        def js(n):
+            with open(os.path.join(g.BASE, '화면자료', n), encoding='utf-8') as f: return json.loads(re.search(r'=(\{.*\});?\s*$', f.read(), re.S).group(1))
+        K, P = js('map.js')['sgg'], js('인구.js'); s.assertEqual(set(P), {'전국'} | set(K) | {f'{a} {x[0]}' for a in K for x in K[a]})
+        for n, v in P.items(): s.assertEqual(v[0], v[1] + v[2], n); s.assertLessEqual(sum(v[3:6]), v[0], n)
+        s.assertEqual([sum(P[a][i] for a in K) for i in range(6)], P['전국'])
 if __name__ == '__main__': unittest.main()
