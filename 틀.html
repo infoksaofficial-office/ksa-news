@@ -35,6 +35,7 @@ main{max-width:1160px;margin:0 auto;padding:28px 20px 40px}h1{font-size:28px;lin
 .pop .two{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}.pop h3{font-size:14px;margin:0 0 6px}.pop .st{display:flex;gap:2px;height:14px}.pop .st i{display:block;min-width:2px}.pop .st i:first-child{border-radius:4px 0 0 4px}.pop .st i:last-child{border-radius:0 4px 4px 0}
 .pop dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;margin:8px 0 0}.pop dl div{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:center;font-size:14px;line-height:1.45}.pop dt{display:contents;color:var(--sub)}.pop dt i{width:10px;height:10px;border-radius:2px}.pop dd{margin:0;grid-column:1/-1}.pop dd b{font-size:17px}.pop dd span{display:block;color:var(--sub);font-size:13px;white-space:nowrap}
 .pop .pn{font-size:13px;line-height:1.55;color:var(--sub);margin-top:10px}@media(max-width:1080px){.pop .two{grid-template-columns:1fr}}
+.emb h1,.emb .lead{display:none}.emb main{padding-top:4px}.emb .bar:first-of-type{margin-top:0}
 </style></head><body><main>
 <h1>우리동네지원소식</h1><p class="lead">1인가구협회가 1인가구와 소형가구, 청년, 중장년, 노년이 신청할 수 있는 지원과 소식을 지역별로 모았습니다. 지도에서 지역을 누르면 시군구까지 볼 수 있습니다.</p>
 <div class="bar"><span id="kinds" role="group" aria-label="유형 고르기" style="display:contents"></span></div>
@@ -45,6 +46,7 @@ main{max-width:1160px;margin:0 auto;padding:28px 20px 40px}h1{font-size:28px;lin
 </main><script src="map.js"></script><script src="인구.js"></script><script>
 var D=/*자료*/null;
 (function(){
+if(parent!==window)document.documentElement.className='emb';
 var $=function(i){return document.getElementById(i)},N=20,shown=N,kind='전체',who='전체',area='전체',gu='',L=[],P=[],EV='늘 신청받는 지원',WHO=['1인가구','소형가구','청년','중장년','노년'];
 var t=new Date(Date.now()+9*36e5).toISOString().slice(0,10);
 function days(z){return Math.round((Date.parse(z)-Date.parse(t))/864e5)}
@@ -119,5 +121,6 @@ $('next').onclick=function(){shown+=N;draw()};
 var S=L.filter(function(x){return apply(x)&&x.z&&days(x.z)<=3&&!(x.a&&x.a>t)&&!(x.a&&(Date.parse(x.z)-Date.parse(x.a))/864e5>90)}).slice(0,5);S.forEach(function(x){var li=el('li');li.appendChild(link(x,'',x.title));li.appendChild(document.createTextNode(' ('+x.area+', '+when(x)[0]+')'));$('soonL').appendChild(li)});$('soon').hidden=!S.length;
 if(D)$('upd').textContent='마지막 확인: '+D.updated;
 var g=decodeURIComponent(location.hash.slice(1));if(g&&L.some(function(x){return x.id===g}))shown=L.length;draw();if(g&&$(g)){$(g).classList.add('on');$(g).scrollIntoView()}
-var rw=innerWidth;addEventListener('resize',function(){if(innerWidth!==rw){rw=innerWidth;map()}size()});addEventListener('load',size)})();
+var rw=innerWidth;addEventListener('resize',function(){if(innerWidth!==rw){rw=innerWidth;map()}size()});addEventListener('load',size);
+addEventListener('message',function(e){if(e.source===parent&&parent!==window&&e.data&&['전체'].concat(WHO).indexOf(e.data.ksaWho)>=0)setWho(e.data.ksaWho)})})();
 </script></body></html>
