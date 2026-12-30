@@ -63,7 +63,7 @@ def area_of(x):
     return a
 def place0(s):
     w = region(s).split() or ['전국']                     # 「대전 대전시」처럼 겹친 이름은 하나만 쓴다
-    return ' '.join(w[:1] + [v for v in w[1:] if v not in (w[0], w[0] + '시')])
+    return ' '.join(w[:1] + [v for v in w[1:] if v not in (w[0], w[0] + '시') or w[0] == '제주' and v == '제주시'])
 def tidy(s): return ' / '.join(v for v in re.split(r'\s*/\s*', s) if v.strip(' -') and v not in ('해당없음', '제한없음') or s == v)
 def card(x):
     bad = any('날짜 확인 필요' in r for r in x['대기사유']); a, z = ('', '') if bad else (x['접수시작'], x['접수마감'])

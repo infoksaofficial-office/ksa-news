@@ -26,7 +26,7 @@ def blocks(h, tag='tr'):
         if a and day(x.replace(' ', '')): yield b, a[0], x
 def title(b):
     t = [clean(x) for x in re.findall(r'<a\b[^>]*>(.*?)</a>', b, re.S)]
-    return re.sub(r'\s*(?:NEW|새글|새 글)$|^(?:NEW|새글)\s*', '', max(t, key=len)) if t else ''
+    return re.sub(r'\s*(?:NEW|새글|새 글|새로운글|새로운 글)$|^(?:NEW|새글)\s*', '', max(t, key=len)) if t else ''
 def date(x):
     m = re.findall(r'20\d\d[-.]\s?\d{1,2}[-.]\s?\d{1,2}', x); return day(m[-1].replace(' ', '')) if m else ''
 def old(d, today, n=60): return bool(d) and d < (today - dt.timedelta(n)).isoformat()
@@ -78,7 +78,7 @@ bmc = simple_house('부산도시공사(BMC)', '부산', 'https://www.bmc.busan.k
 dudc = simple_house('대구도시개발공사', '대구', 'https://www.dudc.or.kr/ko/page.do?mnu_uid=101&appId=sale', 'https://www.dudc.or.kr/ko/page.do', 'board_idx', r'board_idx=(\d+)')
 
 # ---------- 게시판: 제목에 찾는 낱말이 있는 글만 ----------
-def board(src, area, kind, urls, link, tag='tr', days=60, pat=WIDE):
+def board(src, area, kind, urls, link, tag='tr', days=60, pat=WIDE, first=False):
     """link(블록, 첫 링크) → (번호, 원문 주소)"""
     def f(w, today):
         got = {}
@@ -88,7 +88,7 @@ def board(src, area, kind, urls, link, tag='tr', days=60, pat=WIDE):
                 n += 1; t = title(b); k = link(b, a, u)
                 if not k or not pat.search(t) or old(date(x.replace(t, '')), today, days): continue
                 got[k[0]] = item(src, k[0], 유형=kind, 지역=area, 제목=t, 기관=src, 게시일=date(x.replace(t, '')), 원문=k[1])
-            if not n: raise RuntimeError('목록에서 글을 한 건도 읽지 못함: ' + u.split('?')[0])
+            if not n and (not first or u == urls[0]): raise RuntimeError('목록에서 글을 한 건도 읽지 못함: ' + u.split('?')[0])      # first: 첫 쪽만 꼭 있어야 하는 곳
         return list(got.values())
     return f
 def js(fn, tpl):
@@ -266,14 +266,14 @@ def plus50(w, today):
     if not n: raise RuntimeError('첫 화면에서 모집 글을 읽지 못함')
     return list(out.values())
 # ---------- 중장년·노년 출처(2026-12-30 추가) ----------
-STAFF = re.compile(r'채용|근무자|담당자|강사|직원|봉사|발표|명단|결과|근로자|세척|실습생|종료|휴장|휴관|대관|입찰|마감|폐강|취소|위탁|수행기관|참여\s*기관|동아리')
+STAFF = re.compile(r'채용|근무자|담당자|강사|직원|봉사|발표|명단|결과|근로자|세척|실습생|종료|휴장|휴관|대관|입찰|마감|폐강|취소|위탁|수행기관|참여\s*기관|동아리|수강\s*대상자|후보자')
 JOIN = re.compile(r'모집|수강|신청|접수|참여자')
 class Senior:
     """노인복지 기관의 게시판: 어르신이 신청하는 글만 고른다. 직원·강사·봉사자 모집과 결과 발표는 뺀다."""
     pattern = JOIN.pattern
     def search(s, t): return bool(JOIN.search(t)) and not STAFF.search(t)
 YMD = r"(?:(20\d\d|'?\d\d)\s*[.년/-]\s*)?(\d{1,2})\s*[.월/-]\s*(\d{1,2})(?!\d|:)\s*[.일]?"
-WHEN = re.compile(r'(?:접수|신청|모집)\s*(?:기간|일시|일정|기한|일자|일)\s*[:：]?\s*' + YMD + r'\s*(?:\(\s*[월화수목금토일]\s*\))?(?:\s*\d{1,2}\s*[:시]\s*(?:\d\d분?)?)?(\s*부터)?(?:\s*[,~∼-]+\s*(?:' + YMD + r'|(\d{1,2})\s*(?:[.일]|\()))?')
+WHEN = re.compile(r'(?:접수|신청|모집)\s*(?:기간|일시|일정|기한|일자|일)\s*[:：]?\s*' + YMD + r'\s*(?:\(\s*[월화수목금토일]\s*\))?(?:\s*\d{1,2}\s*[:시]\s*(?:\d\d분?)?)?(\s*부터|\s*[~∼](?=\s*[가-힣]))?(?:\s*[,~∼-]+\s*(?:' + YMD + r'|(\d{1,2})\s*(?:[.일]|\()))?')
 def span(text, posted):
     """본문의 「접수기간: 1. 6.(수) ~ 1. 8.(금)」을 날짜 두 개로 바꾼다. 해가 없으면 게시일로 정한다. 애매하면 빈칸으로 둔다."""
     m = WHEN.search(text)
@@ -294,12 +294,18 @@ def senior(src, area, url, link, tag='tr', kind='행사·강좌'):
     f = board(src, area, kind, [url], link, tag, 30, Senior())
     def g(w, today):
         out = []
-        for x in f(w, today):
+        class L:
+            def get(s, u): return neat(w.get(u), today)
+        for x in f(L(), today):
             m = re.search(r'\s*(20\d\d-\d\d-\d\d)$', x['제목'])
             if m: x['제목'] = x['제목'][:m.start()]; x['게시일'] = x['게시일'] or m[1]
             x['제목'] = re.sub(r'^(?:공지사항|\[공지\]|\[[가-힣]+팀\])\s*', '', x['제목']); x['원문'] = x['원문'].split('&p=1&')[0]
             if old(x['게시일'], today, 30): continue
-            x['접수시작'], x['접수마감'] = span(clean(w.get(x['원문'])), x['게시일'])
+            h = w.get(x['원문']); x['접수시작'], x['접수마감'] = span(clean(h), x['게시일'])
+            if x['제목'].endswith('…'):                        # 목록이 자른 제목은 상세 화면의 제목으로 채운다
+                k = clean((re.search(r'<title>(.*?)</title>', h, re.S) or ['', ''])[1]).split(' > ')[0]
+                if k.startswith(x['제목'][:-1].strip()): x['제목'] = k
+                if STAFF.search(x['제목']): continue
             m = re.match(r'\W*(\d{1,2})/(\d{1,2})\s*[~∼-]\s*(?:(\d{1,2})/)?(\d{1,2})\s*', x['제목'])      # 「12/29~30 추가 신청 안내」
             if m:
                 if not x['접수마감']: x['접수시작'], x['접수마감'] = span(f'접수기간 {m[1]}.{m[2]}. ~ {m[3] or m[1]}.{m[4]}.', x['게시일'])
@@ -403,6 +409,152 @@ def jobaba(w, today):
         if r.get('statusNm') != '진행' or not z or z < today.isoformat() or not SUP.search(t) or re.search(r'참여\s*기[관업]|강사', t): continue
         out.append(item('경기도 통합접수', r['bsnsSeq'], 유형='지원', 지역='경기' + (' ' + g[1] if g else ''), 제목=t, 기관=g[1] if g else '경기도', 접수시작=day(r.get('bsnsStartDate') or ''), 접수마감=z, 원문=f"{B}bsnsDetailView.do?bsnsSeq={r['bsnsSeq']}"))
     return out
+# ---------- 지방 시·도와 시·군·구 공지(2026-12-30 추가) ----------
+TNOT = re.compile(r'보조금|보조\s*사업자|위\s*수탁|위탁|수탁|채용|합격|기간제|근로자|위원(?!회\s*상담)|참여\s*기[관업]|[기사]업체|기업|사업자|용역|평가|입찰|낙찰|결과|발표|당첨|강사|담당자|전담\s*인력|관리자|봉사|공모전|공청회|종료|마감|취소|휴[관강무]|점검|선정|회의|예산|명단|변경\s*고시|지정\s*고시|만들기')
+class Town:
+    """시청·구청·도청 공지: 소형가구·청년·중장년·노년 지원 글 가운데 주민이 직접 신청하는 글만 고른다."""
+    pattern = WIDE.pattern
+    def search(s, t): return bool(SUP.search(t)) and not TNOT.search(t)
+def town(src, area, urls, link, tag='tr', days=45, detail=True, pat=Town()):
+    f = board(src, area, '지원', urls, link, tag, days, pat, True)
+    def g(w, today):
+        class L:
+            def get(s, u): return neat(w.get(u), today)
+        out = []
+        for x in f(L(), today)[:25]:
+            m = re.search(r'\s*(20\d\d-\d\d-\d\d)$', x['제목'])
+            if m: x['제목'] = x['제목'][:m.start()]; x['게시일'] = x['게시일'] or m[1]
+            if old(x['게시일'], today, days): continue
+            if re.search(r'입주자|임대\s*주택', x['제목']):
+                if NOT.search(x['제목']): continue
+                x['유형'] = '주거'; x['대기사유'] = [HW]
+            elif detail:                                      # 접수 날짜는 상세 화면에서 읽는다. 못 읽으면 비워 둔다
+                try: x['접수시작'], x['접수마감'] = span(clean(w.get(x['원문'])), x['게시일'])
+                except Exception as e: x['대기사유'] = [f'상세 화면을 읽지 못함({e})'[:120]]
+            if not x['접수마감'] or x['접수마감'] >= today.isoformat(): out.append(x)
+        return out
+    return g
+def find(no, tpl):
+    """줄 안에서 글 번호를 찾아 상세 주소를 만든다."""
+    def f(b, a, u):
+        m = re.search(no, html.unescape(b)); return (m[1], tpl.format(m[1])) if m else None
+    return f
+def neat(h, today=None):
+    """목록 화면을 같은 꼴로 고친다: 두 자리 해, 「..」로 잘린 제목, 김해·진주·삼척·영도가 쓰는 칸 모양"""
+    h = re.sub(r'(<td class="date">\s*)(\d\d\.\d\d\.\d\d)(?=\s*</td>)', r'\g<1>20\2', h)
+    h = re.sub(r'(<a\b[^>]*\btitle="([^"]+)"[^>]*>)[^<]*(?:\.\.|…)\s*(?=</a>)', r'\1\2', h)
+    h = re.sub(r'<button (onclick="fn_search_detail[^>]*>)(.*?)</button>', r'<a \1\2</a>', re.sub(r'<a\b[^>]*>(?:(?!</a>).)*?파일\s*다운로드(?:(?!</a>).)*</a>|<span class="new-icon">.*?</span>', '', h, flags=re.S), flags=re.S)      # 천안: 제목이 단추 안에 있다
+    if today:                                                  # 그누보드: 「06-09」처럼 해가 없는 날짜. 오늘보다 뒤면 지난해다
+        h = re.sub(r'(<td class="td_datetime">\s*)(\d\d)-(\d\d)(?=\s*<)', lambda m: f"{m[1]}{today.year - ((int(m[2]), int(m[3])) > (today.month, today.day))}-{m[2]}-{m[3]}", h)
+        h = re.sub(r'(<td class="td_datetime">\s*)\d\d:\d\d(?=\s*<)', lambda m: m[1] + today.isoformat(), h)
+    L = re.findall(r'<li class="li1[^"]*">.*?(<a href="[^"]*idx=[^"]*"[^>]*>).*?<strong class="t1">(.*?)</strong>.*?<span class="t3">\s*(20\d\d-\d\d-\d\d)', h, re.S)
+    return h if not L else '<table>' + ''.join(f'<tr><td>{a}{clean(re.sub(r"<(em|i)\b.*?</\1>", "", t, flags=re.S))}</a></td><td>{d}</td></tr>' for a, t, d in L) + '</table>'
+# 경상남도: 규칙이 허용한 /index.gyeong 목록 한 쪽만 읽는다. 목록에 「따라가지 말 것」 표시가 있어 상세 화면은 열지 않는다
+gyeongnam = town('경상남도', '경남', ['https://www.gyeongnam.go.kr/index.gyeong?menuCd=DOM_000000135001001000'],
+                 find(r'dataSid=(\d+)', 'https://www.gyeongnam.go.kr/board/view.gyeong?boardId=BBS_0000057&menuCd=DOM_000000135001001000&dataSid={}'), detail=False)
+CN = 'https://www.chungnam.go.kr/cnportal/province/province/'
+chungnam = town('충청남도', '충남', pages(CN + 'list.do?menuNo=500487&pageIndex={}'), find(r'nttId=(\d+)', CN + 'view.do?nttId={}&menuNo=500487'))
+GB = 'https://www.gb.go.kr/page/10109/67.do?pageDtlOrdrNo=1'
+gyeongbuk = town('경상북도', '경북', pages(GB + '&pageIndex={}'), find(r"boardList\.view\('(\d+)'", GB + '&importUrl=/board/view.do&boardMngNo=71&boardNo={}'))
+JB = 'https://www.jeonbuk.go.kr/board/'
+jeonbuk = town('전북특별자치도', '전북', pages(JB + 'list.jeonbuk?boardId=BBS_0000005&menuCd=DOM_000000102001001000&paging=ok&startPage={}'), find(r'dataSid=(\d+)', JB + 'view.jeonbuk?boardId=BBS_0000005&menuCd=DOM_000000102001001000&dataSid={}'))
+JG = 'https://www.jeonnam-gwangju.go.kr/'
+jngj = town('전남광주통합특별시', '전남·광주', pages(JG + 'boardList.do?boardId=JG_0000000001&pageId=jngj21&movePage={}'), find(r'data-seq="(\d+)"', JG + 'boardView.do?pageId=jngj21&boardId=JG_0000000001&seq={}'))
+CW = 'https://www.changwon.go.kr/cwportal/10310/10429/10430.web'
+changwon = town('창원시', '경남 창원시', pages(CW + '?cpage={}'), find(r'idx=(\d+)', CW + '?gcode=1009&idx={}&amode=view'))
+G5 = 'https://www.gj50plus.or.kr/main/'
+class Open:                                                   # 빛고을50플러스센터: 글 전체가 중장년 대상이라 끝난 강좌만 뺀다
+    pattern = JOIN.pattern
+    def search(s, t): return not STAFF.search(t)
+gj50 = town('빛고을50플러스센터', '전남·광주', [G5 + 'education'], find(r'/main/education/\d+/read/(\d+)', G5 + 'education/1/read/{}'), days=30, pat=Open())
+# 시·군·구: 상세 주소를 열어 본 곳만 넣는다
+GJ = 'https://www.geumjeong.go.kr/board/'
+HU = 'https://www.haeundae.go.kr/'
+CA = 'https://www.cheonan.go.kr/bbs/BBSMSTR_000000000450/'
+CJ = 'https://www.cheongju.go.kr/www/'
+JC = 'https://www.jecheon.go.kr/www/'
+JJ = 'https://www.jeonju.go.kr/planweb/board/'
+JU = 'contentUid=ff8080818990c349018b041a87373953&boardUid=ff8080818990c349018b1dbaa78e4b41'
+YS = 'https://www.yeosu.go.kr/www/govt/news/notice'
+JS = 'https://www.jejusi.go.kr/information/intro/news.do'
+CC = 'https://www.chuncheon.go.kr/happiness/life-news/'
+GH = 'https://www.gimhae.go.kr/03360/00023/00024.web'
+JN = 'https://www.jinju.go.kr/00130/02730/00136.web'
+JP = 'https://www.jejubokji.net/communicate/content-board/field-news'
+SC = 'https://www.samcheok.go.kr/media/00083/00089.web'
+YD = 'https://www.yeongdo.go.kr/00000/00007/00008.web'
+CITY = [('부산 금정구청', '부산 금정구', pages(GJ + 'list.geumj?boardId=BBS_0000004&menuCd=DOM_000000124002001000&startPage={}'), find(r'dataSid=(\d+)', GJ + 'view.geumj?boardId=BBS_0000004&menuCd=DOM_000000124002001000&dataSid={}'), 'tr'),
+        ('부산 해운대구청', '부산 해운대구', pages(HU + 'board/list.do?boardId=BBS_0000038&menuCd=DOM_000000104001001000&paging=ok&startPage={}'), find(r'dataSid=(\d+)', HU + 'board/view.do?boardId=BBS_0000038&menuCd=DOM_000000104001001000&dataSid={}'), 'tr'),
+        ('천안시', '충남 천안시', pages(CA + 'list.do?pageIndex={}'), find(r"fn_search_detail\('([A-Za-z0-9]+)'", CA + 'view.do?nttId={}'), 'tr'),
+        ('청주시', '충북 청주시', pages(CJ + 'selectBbsNttList.do?bbsNo=510&key=280&integrDeptCode=000100101&pageIndex={}'), find(r'nttNo=(\d+)', CJ + 'selectBbsNttView.do?key=280&bbsNo=510&nttNo={}'), 'tr'),
+        ('제천시', '충북 제천시', pages(JC + 'selectBbsNttList.do?bbsNo=11&key=114&pageIndex={}'), find(r'nttNo=(\d+)', JC + 'selectBbsNttView.do?key=114&bbsNo=11&nttNo={}'), 'tr'),
+        ('전주시', '전북 전주시', pages(JJ + 'list.9is?' + JU + '&page={}'), find(r'dataUid=([0-9a-f]{32})', JJ + 'view.9is?dataUid={}&' + JU), 'tr'),
+        ('여수시', '전남 여수시', pages(YS + '?page={}'), find(r'idx=(\d+)', YS + '?idx={}&mode=view'), 'tr'),
+        ('제주시', '제주 제주시', pages(JS + '?currentPageNo={}'), find(r'(?:&not|¬)ice_id=([0-9a-f]{32})', JS + '?mode=detail&notice_id={}'), 'tr'),
+        ('제주복지넷', '제주', [JP + '?page=1'], find(r'field-news/(\d+)', JP + '/{}'), 'tr'),
+        ('춘천시', '강원 춘천시', [CC], find(r'nttId=(\d+)', CC + '?bbsId=BBSMSTR_000000000294&nttId={}&flag=view'), 'li'),
+        ('김해시', '경남 김해시', pages(GH + '?gcode=1171&cpage={}'), find(r'idx=(\d+)', GH + '?gcode=1171&idx={}&amode=view'), 'tr'),
+        ('진주시', '경남 진주시', pages(JN + '?extParam=notice&cpage={}'), find(r'idx=(\d+)', JN + '?idx={}&amode=view'), 'tr'),
+        ('삼척시', '강원 삼척시', pages(SC + '?gcode=1002&cpage={}'), find(r'idx=(\d+)', SC + '?gcode=1002&idx={}&amode=view'), 'tr'),
+        ('부산 영도구청', '부산 영도구', pages(YD + '?cpage={}'), find(r'idx=(\d+)', YD + '?idx={}&amode=view'), 'tr')]
+NJ = 'https://www.naju.go.kr/'
+ELDER = [('부산광역시노인종합복지관', '부산', 'http://www.youngsilver.or.kr/bbs/board.php?bo_table=notice', href(r'wr_id=(\d+)')),
+         ('나주시중부노인복지관', '전남 나주시', NJ + 'noin/board/notice', find(r'idx=(\d+)', NJ + 'noin/board/notice?idx={}&mode=view')),
+         ('나주시동부노인복지관', '전남 나주시', NJ + 'senior/community/notice', find(r'idx=(\d+)', NJ + 'senior/community/notice?idx={}&mode=view')),
+         ('구미시노인종합복지관', '경북 구미시', 'https://www.gumi.go.kr/silver/contents.do?mid=0501000000', find(r'data-req-get-p-idx="(\d+)"', 'https://www.gumi.go.kr/silver/board/post/view.do?bcIdx=1&mid=0501000000&idx={}'))]
+# ---------- 노인일자리여기(한국노인인력개발원): 전국 시·군·구의 노인일자리 ----------
+NI = 'https://www.seniorro.or.kr/noin/'
+def jobs_group(rows, today):
+    """같은 기관·같은 시군구·같은 마감일의 일자리를 소식 하나로 묶는다. 담당자 이름과 전화번호는 옮기지 않는다."""
+    n = lambda v: int(re.sub(r'\D', '', v or '') or 0); d = lambda v: day(re.sub(r'^(\d{4})(\d\d)(\d\d)$', r'\1-\2-\3', v or '')); G = {}
+    for x in rows:
+        a, z = d(x['FR_DD']), d(x['TO_DD'])
+        if x['DEADLINE'] != '접수중' or not a or not z or z < today.isoformat() or a > z or n(x['TGT_CNT']) and n(x['PAR_CNT']) >= n(x['TGT_CNT']): continue
+        G.setdefault((x['INSTN_ID'], x['WORK_PLC_NM'], z), {})[x['JOB_ID']] = x
+    out = []
+    for (i, w, z), g in G.items():
+        x = max(g.values(), key=lambda v: (n(v['TGT_CNT']), v['JOB_ID'])); a = {d(v['FR_DD']) for v in g.values()}; org = clean(x['INSTN_NM']); k = f' (사업 {len(g)}개)' if len(g) > 1 else ''
+        out.append(item('노인일자리여기', f"{i}-{w.replace('/', '')}-{z.replace('-', '')}", 유형='지원', 지역=region(w.replace('/', ' ')), 제목=f"{org} {x['PROJ_YEAR']}년 노인일자리 참여자 모집{k}", 기관=org, 접수시작=min(a), 접수마감=z, 게시일=min(a),
+                        원문=f"{NI}jobDetail.do?jobId={x['JOB_ID']}&projType={x['PROJ_TYPE']}&instnId={x['INSTN_ID']}"))
+    return out
+def jobs_check(x, h, today):
+    """목록의 마감일을 상세 본문의 접수기간과 맞춰 본다. 본문으로 끝난 글이면 None, 어긋나면 날짜 확인 필요로 적는다."""
+    t = clean(h); i = t.find('구인사항'); j = t.find('접수마감일자', i); b = t[i:j] if 0 <= i < j else ''
+    if not b: x['대기사유'].append('날짜 확인 필요: 상세 본문을 읽지 못함'); return x
+    if not WHEN.search(b): return x
+    a, z = span(b, x['게시일'])
+    if z and z < today.isoformat(): return None
+    if z != x['접수마감']: x['대기사유'].append(f"날짜 확인 필요: 목록 마감은 {x['접수마감']}, 본문은 {z or '읽지 못함'}")
+    return x
+def jobs(w, today):
+    """누리집의 지역 검색과 같은 방식으로 시군구마다 한 번씩 묻는다. 서울은 다른 출처가 많아 뺀다."""
+    from concurrent.futures import ThreadPoolExecutor
+    ask = lambda W, u, d: json.loads(W.get(NI + u, json.dumps(d).encode(), {'Content-Type': 'application/json; charset=utf-8', 'X-Requested-With': 'XMLHttpRequest'})).get('list') or []
+    A = sorted({(x['areaNm'], x['areaSgngNm']) for k in '부산광역시 대구광역시 인천광역시 전남광주통합특별시 대전광역시 울산광역시 세종특별자치시 경기도 강원도 충청북도 충청남도 전라북도 경상북도 경상남도 제주특별자치도'.split() for x in ask(w, 'searchAreaList.do', {'keyword': k})})
+    if len(A) < 150: raise RuntimeError(f'지역 목록이 {len(A)}곳뿐임. 지역 이름이 바뀌었는지 확인')
+    def part(P):
+        W = type(w)(1.0); return [x for a, b in P for x in ask(W, 'searchJobList.do', dict(sst01=a, sst02=b, projTypeList=list('ABCDE'), orderType='i', currentPageNo=1, pageSize=50))]
+    with ThreadPoolExecutor(4) as ex: rows = [x for p in ex.map(part, [A[i::4] for i in range(4)]) for x in p]
+    def look(P):
+        W = type(w)(1.0); o = []
+        for x in P:
+            try: x = jobs_check(x, W.get(x['원문']), today)
+            except Exception as e: x['대기사유'].append(f'날짜 확인 필요: 상세 화면을 읽지 못함({e})'[:120])
+            if x: o.append(x)
+        return o
+    G = jobs_group(rows, today)
+    with ThreadPoolExecutor(4) as ex: return [x for p in ex.map(look, [G[i::4] for i in range(4)]) for x in p]
+# ---------- 부산일자리정보망의 시니어 지원 ----------
+def busan_senior(w, today):
+    B = 'https://busanjob.net/senior/view.do?'; w.gap = 10.5; h = w.get(B + 'no=1284'); out = {}      # 수집 규칙이 10초 간격을 정해 두었다
+    for b in re.findall(r'<li\b[^>]*>(.*?)</li>', h, re.S):
+        m = re.search(r"show\('(\d+)'", b); d = re.findall(r'20\d\d[.-]\d{1,2}[.-]\d{1,2}', clean(b))
+        if not m or len(d) < 2: continue
+        t = clean((re.search(r'<div class="tit">(.*?)</div>', b, re.S) or ['', ''])[1]); a, z = day(d[0]), day(d[1])
+        if z >= today.isoformat() and not STAFF.search(t): out[m[1]] = item('부산일자리정보망', m[1], 유형='지원', 지역='부산', 제목=t, 접수시작=a, 접수마감=z, 게시일=a, 원문=f'{B}pgMode=show&no=1284&id={m[1]}')
+    if "show('" not in html.unescape(h): raise RuntimeError('목록에서 글을 한 건도 읽지 못함')
+    return list(out.values())
 MORE = [('서울주택도시공사(SH)', sh), ('경기주택도시공사(GH)', gh), ('인천도시공사(iH)', ih), ('부산도시공사(BMC)', bmc), ('대구도시개발공사', dudc), ('성평등가족부', mogef), ('보건복지부', mohw), ('국가데이터처', mods),
         ('국회미래연구원', nafi), ('한국보건사회연구원', kihasa_all), ('국토연구원', krihs), ('한국여성정책연구원', kwdi), ('한국청소년정책연구원', nypi), ('경기연구원', gri), ('한국건강가정진흥원', kihf),
-        ('온통청년', ontong), ('서울시50플러스재단', plus50_all), ('고용24 중장년내일센터', work24), ('청년몽땅정보통', youth), ('청년재단', kyf), ('인천청년포털', incheon_y), ('인천 1인가구 포털', incheon), ('서울시 복지 누리집', seoul_all), ('서울시 공공서비스예약', yeyak), ('경기도 통합접수', jobaba), ('대구광역시', daegu), ('대전광역시', daejeon), ('울산광역시', ulsan), ('강원특별자치도', gangwon), ('서울시복지재단', welfare), ('서울주거포털', housing_se), ('경기주거복지포털', housing_gg)] + SR
+        ('온통청년', ontong), ('서울시50플러스재단', plus50_all), ('고용24 중장년내일센터', work24), ('청년몽땅정보통', youth), ('청년재단', kyf), ('인천청년포털', incheon_y), ('인천 1인가구 포털', incheon), ('서울시 복지 누리집', seoul_all), ('서울시 공공서비스예약', yeyak), ('경기도 통합접수', jobaba), ('대구광역시', daegu), ('대전광역시', daejeon), ('울산광역시', ulsan), ('강원특별자치도', gangwon), ('경상남도', gyeongnam), ('경상북도', gyeongbuk), ('충청남도', chungnam), ('전북특별자치도', jeonbuk), ('전남광주통합특별시', jngj), ('창원시', changwon), ('빛고을50플러스센터', gj50), ('서울시복지재단', welfare), ('서울주거포털', housing_se), ('경기주거복지포털', housing_gg)] + SR
+MORE += [(n, town(n, a, u, l, t)) for n, a, u, l, t in CITY] + [(n, senior(n, a, u, l)) for n, a, u, l in ELDER] + [('노인일자리여기', jobs), ('부산일자리정보망', busan_senior)]

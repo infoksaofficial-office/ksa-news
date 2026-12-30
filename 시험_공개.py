@@ -109,4 +109,47 @@ class 고르기(unittest.TestCase):
         X = lambda: it(출처='서울시50플러스재단', 유형='행사·강좌', 접수시작='2026-12-15', 접수마감='2027-01-29', 비용='45,000원', 대기사유=[])
         a = X(); lecture(a, '모집기간 2026-12-15 10:00 ~ 2026-12-29 23:59 정원 227 추가비용 없음 강좌 타입 유료'); s.assertEqual((g.card(a)['z'], a['비용']), ('', '45,000원'))
         b = X(); lecture(b, '모집기간 2026-12-15 10:00 ~ 2027-01-29 17:00 추가비용 재료비 150,000원 강좌 타입 유료'); s.assertEqual((g.card(b)['z'], b['비용']), ('2027-01-29', '45,000원 (추가 비용 있음)'))
+    def test_지방_공지는_주민이_신청하는_글만(s):
+        from 출처_추가 import Town
+        f = Town().search
+        for t in ('2027년 어르신 목욕비 지원 신청 안내', '중장년 재취업 상담 참여자 모집', '청년도전성장지원사업(도전유형) 참여자 모집 공고', '1인가구 안부 확인 서비스 신청 안내'): s.assertTrue(f(t), t)
+        for t in ('2027년 노인스포츠클럽 육성 지방보조금 지원계획 공고', '노인일자리 담당자 기간제근로자 채용 공고', '노인보호전문기관 운영 위수탁 협약 체결 공고', '청년 일경험 시범사업 참여기업 2차 모집 안내', '청년정책조정위원회 위원 모집 공고', '「2027년 청년마을 만들기」 사업 공모 알림', '산모·신생아 건강관리 지원 안내'): s.assertFalse(f(t), t)
+    def test_끝나는_날이_없는_접수는_비워_둔다(s):
+        from 출처_추가 import span
+        s.assertEqual(span('신청기간 2026. 12. 24.(금) ~ 프로그램별 선착순 모집', '2026-12-28'), ('2026-12-24', ''))
+        s.assertEqual(span('신청기간: 2026. 12. 24.(목) ~ 2027. 01. 18.(월) -신청대상', '2026-12-28'), ('2026-12-24', '2027-01-18'))
+    def test_지방_공지는_상세에서_날짜를_읽고_끝난_글을_뺀다(s):
+        from 출처_추가 import town, find
+        row = '<tr><td><a href="#" onclick="go(\'%s\')">어르신 이미용비 지원 신청 안내</a></td><td>2026-12-28</td></tr>'
+        class W:
+            def get(s, u):
+                if u == 'L': return ''.join(row % n for n in (1, 2, 3))
+                if u.endswith('3'): raise OSError('끊김')
+                return '신청기간: 2026. 12. 28. ~ ' + ('2027. 1. 8.' if u.endswith('1') else '2026. 12. 28.')
+        f = lambda **k: {x['번호']: x for x in town('시험시', '강원 태백시', ['L'], find(r"go\('(\d+)'", 'D{}'), **k)(W(), T)}
+        r = f(); s.assertEqual(sorted(r), ['1', '3']); s.assertEqual((r['1']['접수시작'], r['1']['접수마감'], r['1']['원문']), ('2026-12-28', '2027-01-08', 'D1')); s.assertEqual(r['3']['접수마감'], ''); s.assertIn('끊김', r['3']['대기사유'][0])
+        s.assertEqual({x['접수마감'] for x in f(detail=False).values()}, {''})
+    def test_두_자리_해를_네_자리로_바꾼다(s):
+        from 출처_추가 import neat
+        s.assertIn('2026.12.30', neat('<td class="date">26.12.30</td>')); s.assertIn('>12.30<', neat('<td class="hit">12.30</td>'))
+    def test_목록_모양을_고친다(s):
+        f = lambda h: [(m.title(b), m.date(x)) for b, a, x in m.blocks(m.neat(h, T))]
+        s.assertEqual(f('<li class="li1"><div><a href="?gcode=1&amp;idx=7&amp;amode=view" class="a1"><strong class="t1"><em>[소식]</em> 어르신 지원 <i class="ic1 new"><span class="t1">새 글</span></i></strong><span class="t2">요약</span><span class="t3">2026-12-29</span></a></div></li>'), [('어르신 지원', '2026-12-29')])
+        s.assertEqual(f('<tr><td><a href="v?dataSid=1" title="주민자치 프로그램 수강생 모집">주민자치 프로그램 수강생..</a></td><td>2026-12-18</td></tr>'), [('주민자치 프로그램 수강생 모집', '2026-12-18')])
+        s.assertEqual(f("<tr><td><button onclick=\"fn_search_detail('B1'); return false;\"><strong>바우처 접수 안내</strong><span class=\"new-icon\">새글</span></button></td><td><a href=\"z\">ZIP 파일다운로드 전체</a></td><td>2026-12-28</td></tr>"), [('바우처 접수 안내', '2026-12-28')])
+        s.assertEqual([d for _, d in f('<tr><td><a href="1">가</a></td><td class="td_datetime">12-08</td></tr><tr><td><a href="1">가</a></td><td class="td_datetime">12-30</td></tr>')], ['2026-12-08', '2025-12-30'])
+        s.assertEqual(m.find(r'(?:&not|¬)ice_id=([0-9a-f]{32})', 'D{}')('<a href="?mode=detail&notice_id=' + 'a' * 32 + '&p=1">', '', ''), ('a' * 32, 'D' + 'a' * 32))
+    def test_노인일자리를_기관과_마감일로_묶는다(s):
+        r = lambda n, **k: {**dict(JOB_ID=f'2027-{n}', PROJ_TYPE='A', PROJ_YEAR='2027', INSTN_ID='9', INSTN_NM='홍천군노인복지관', WORK_PLC_NM='강원도/홍천군', FR_DD='20261201', TO_DD='20261231', DEADLINE='접수중', TGT_CNT='   1,245', PAR_CNT='       0'), **k}
+        o = m.jobs_group([r(1), r(1), r(2, TGT_CNT='10', FR_DD='20261125'), r(3, TO_DD='20270115'), r(4, DEADLINE='접수마감'), r(5, TO_DD='20261228'), r(6, TGT_CNT='5', PAR_CNT='5'), r(7, TO_DD='')], T)
+        s.assertEqual([(x['제목'], x['접수시작'], x['접수마감']) for x in o], [('홍천군노인복지관 2027년 노인일자리 참여자 모집 (사업 2개)', '2026-11-25', '2026-12-31'), ('홍천군노인복지관 2027년 노인일자리 참여자 모집', '2026-12-01', '2027-01-15')])
+        s.assertIn('jobId=2027-1&', o[0]['원문']); s.assertEqual(o[0]['지역'], '강원 홍천군'); s.assertNotEqual(o[0]['번호'], o[1]['번호'])
+        for x in o: x = c.judge(x, T); x.update(사라짐='', 처음봄='2026-12-29 09:20'); s.assertEqual(g.why_not(x, T), ''); s.assertEqual(g.to(x), ['노년'])
+    def test_제주시는_시까지_적는다(s): s.assertEqual((g.place('제주 제주시'), g.place('대전 대전시')), ('제주 제주시', '대전'))
+    def test_출처_이름이_겹치지_않는다(s): n = [a[0] for a in c.SRC + m.MORE]; s.assertEqual(len(n), len(set(n)))
+    def test_노인일자리_본문과_마감일을_맞춰_본다(s):
+        def f(b): x = c.item('노인일자리여기', '1', 접수시작='2026-12-01', 접수마감='2026-12-31', 게시일='2026-12-01', 대기사유=[]); return m.jobs_check(x, f'<p>구인사항 {b} 전형사항 접수마감일자 2026-12-31</p>', T)
+        s.assertIsNone(f('접수기간 : 2026. 12. 07 ~ 2026. 12. 11')); s.assertEqual(f('직무내용 도시락 배달')['대기사유'], []); s.assertEqual(f('접수기간: 2026. 12. 1. ~ 12. 31.')['대기사유'], [])
+        for b in ('접수기간: 2026. 12. 7. ~ 2027. 1. 5.', '모집기간 : 2025. 11. 28. ~ 2025. 12. 12.', '신청기간 : 26.11.30 ~ 26.12,31'): x = f(b); s.assertIn('날짜 확인 필요', x['대기사유'][0]); s.assertEqual(g.card({**x, '처음봄': '2026-12-29 09:20', '사라짐': ''})['z'], '')
+        s.assertIn('날짜 확인 필요', m.jobs_check(c.item('노인일자리여기', '1', 대기사유=[]), '<p>점검 중</p>', T)['대기사유'][0])
 if __name__ == '__main__': unittest.main()
