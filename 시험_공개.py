@@ -152,4 +152,10 @@ class 고르기(unittest.TestCase):
         s.assertIsNone(f('접수기간 : 2026. 12. 07 ~ 2026. 12. 11')); s.assertEqual(f('직무내용 도시락 배달')['대기사유'], []); s.assertEqual(f('접수기간: 2026. 12. 1. ~ 12. 31.')['대기사유'], [])
         for b in ('접수기간: 2026. 12. 7. ~ 2027. 1. 5.', '모집기간 : 2025. 11. 28. ~ 2025. 12. 12.', '신청기간 : 26.11.30 ~ 26.12,31'): x = f(b); s.assertIn('날짜 확인 필요', x['대기사유'][0]); s.assertEqual(g.card({**x, '처음봄': '2026-12-29 09:20', '사라짐': ''})['z'], '')
         s.assertIn('날짜 확인 필요', m.jobs_check(c.item('노인일자리여기', '1', 대기사유=[]), '<p>점검 중</p>', T)['대기사유'][0])
+    def test_주소_이름이_겹치지_않는다(s):
+        """같은 이름을 두 번 쓰면 앞 출처가 다른 누리집을 읽는다(12-30에 청년몽땅정보통이 여수시 주소를 읽음)"""
+        import ast
+        with open(m.__file__, encoding='utf-8') as f: b = ast.parse(f.read()).body
+        n = [t.id for x in b if isinstance(x, ast.Assign) for t in x.targets if isinstance(t, ast.Name)] + [x.name for x in b if isinstance(x, (ast.FunctionDef, ast.ClassDef))]
+        s.assertEqual(len(n), len(set(n)))
 if __name__ == '__main__': unittest.main()

@@ -475,7 +475,7 @@ CJ = 'https://www.cheongju.go.kr/www/'
 JC = 'https://www.jecheon.go.kr/www/'
 JJ = 'https://www.jeonju.go.kr/planweb/board/'
 JU = 'contentUid=ff8080818990c349018b041a87373953&boardUid=ff8080818990c349018b1dbaa78e4b41'
-YS = 'https://www.yeosu.go.kr/www/govt/news/notice'
+YEOSU = 'https://www.yeosu.go.kr/www/govt/news/notice'
 JS = 'https://www.jejusi.go.kr/information/intro/news.do'
 CC = 'https://www.chuncheon.go.kr/happiness/life-news/'
 GH = 'https://www.gimhae.go.kr/03360/00023/00024.web'
@@ -489,7 +489,7 @@ CITY = [('부산 금정구청', '부산 금정구', pages(GJ + 'list.geumj?board
         ('청주시', '충북 청주시', pages(CJ + 'selectBbsNttList.do?bbsNo=510&key=280&integrDeptCode=000100101&pageIndex={}'), find(r'nttNo=(\d+)', CJ + 'selectBbsNttView.do?key=280&bbsNo=510&nttNo={}'), 'tr'),
         ('제천시', '충북 제천시', pages(JC + 'selectBbsNttList.do?bbsNo=11&key=114&pageIndex={}'), find(r'nttNo=(\d+)', JC + 'selectBbsNttView.do?key=114&bbsNo=11&nttNo={}'), 'tr'),
         ('전주시', '전북 전주시', pages(JJ + 'list.9is?' + JU + '&page={}'), find(r'dataUid=([0-9a-f]{32})', JJ + 'view.9is?dataUid={}&' + JU), 'tr'),
-        ('여수시', '전남 여수시', pages(YS + '?page={}'), find(r'idx=(\d+)', YS + '?idx={}&mode=view'), 'tr'),
+        ('여수시', '전남 여수시', pages(YEOSU + '?page={}'), find(r'idx=(\d+)', YEOSU + '?idx={}&mode=view'), 'tr'),
         ('제주시', '제주 제주시', pages(JS + '?currentPageNo={}'), find(r'(?:&not|¬)ice_id=([0-9a-f]{32})', JS + '?mode=detail&notice_id={}'), 'tr'),
         ('제주복지넷', '제주', [JP + '?page=1'], find(r'field-news/(\d+)', JP + '/{}'), 'tr'),
         ('춘천시', '강원 춘천시', [CC], find(r'nttId=(\d+)', CC + '?bbsId=BBSMSTR_000000000294&nttId={}&flag=view'), 'li'),
