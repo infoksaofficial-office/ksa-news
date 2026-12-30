@@ -2,6 +2,9 @@ name: 1인가구 소식 자동 게시
 on:
   schedule:
     - cron: '37 0,5 * * *'      # 한국 시각 날마다 09:37, 14:37 (정각은 붐벼서 피한다)
+  push:                         # 사무국 컴퓨터가 09:20, 14:20 수집 결과를 올리면 바로 돈다. 위 예약은 보조다
+    branches: [main]
+    paths: ['이컴퓨터.json', '복지로.json', '올림.txt', '내림.txt']
   workflow_dispatch:
 permissions:
   contents: write
