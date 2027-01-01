@@ -117,3 +117,19 @@
   실패 진주시: URLError: <urlopen error timed out>
   실패 삼척시: RuntimeError: 목록에서 글을 한 건도 읽지 못함: https://www.samcheok.go.kr/media/00083/00089.web
   실패 부산 영도구청: URLError: <urlopen error timed out>
+2027-01-01 16:31 새 소식 5 자동가능 0 | 서울 1인가구 포털=정상(4) 경기도 1인가구 포털=정상(9) LH 청약플러스=정상(31) 정책브리핑=정상(3) 서울주택도시공사(SH)=정상(7) 경기주택도시공사(GH)=실패(0) 부산도시공사(BMC)=정상(1) 대구도시개발공사=정상(4) 성평등가족부=정상(0) 보건복지부=정상(3) 국가데이터처=정상(0) 국회미래연구원=정상(5) 한국보건사회연구원=실패(0) 국토연구원=정상(0) 한국여성정책연구원=실패(0) 한국청소년정책연구원=정상(0) 경기연구원=정상(0) 온통청년=정상(10) 서울시50플러스재단=정상(21) 고용24 중장년내일센터=실패(0) 청년몽땅정보통=실패(0) 청년재단=정상(0) 인천청년포털=정상(1) 인천 1인가구 포털=실패(0) 서울시 복지 누리집=정상(1) 서울시 공공서비스예약=정상(1) 경기도 통합접수=실패(0) 대구광역시=실패(0) 대전광역시=정상(0) 울산광역시=정상(1) 강원특별자치도=정상(0) 경상남도=정상(2) 경상북도=정상(0) 충청남도=정상(0) 전북특별자치도=정상(0) 전남광주통합특별시=정상(1) 창원시=정상(2) 빛고을50플러스센터=정상(0) 서울시복지재단=정상(4) 서울주거포털=정상(1) 경기주거복지포털=정상(0) 대한노인회 서울시연합회=실패(0) 서울노인복지센터=정상(7) 강남노인종합복지관=정상(2) 논현노인종합복지관=정상(1) 압구정노인복지관=정상(1) 역삼노인복지관=정상(1) 강남시니어플라자=정상(1) 인천노인종합문화회관=정상(0) 포항시노인복지회관=정상(1) 부산 금정구청=정상(1) 부산 해운대구청=정상(0) 천안시=정상(1) 청주시=정상(0) 제천시=정상(1) 전주시=정상(1) 여수시=실패(0) 제주시=실패(0) 제주복지넷=정상(2) 춘천시=정상(0) 김해시=실패(0) 진주시=실패(0) 삼척시=실패(0) 부산 영도구청=실패(0) 부산광역시노인종합복지관=정상(1) 나주시중부노인복지관=정상(0) 나주시동부노인복지관=정상(1) 구미시노인종합복지관=정상(0) 부산일자리정보망=정상(0)
+  실패 경기주택도시공사(GH): URLError: <urlopen error timed out>
+  실패 한국보건사회연구원: RuntimeError: 목록에서 글을 한 건도 읽지 못함: https://www.kihasa.re.kr/news/event
+  실패 한국여성정책연구원: HTTPError: HTTP Error 404: 
+  실패 고용24 중장년내일센터: RuntimeError: 교육 목록을 읽지 못함
+  실패 청년몽땅정보통: URLError: <urlopen error _ssl.c:1063: The handshake operation timed out>
+  실패 인천 1인가구 포털: RuntimeError: 사업 목록을 읽지 못함
+  실패 경기도 통합접수: ConnectionResetError: [Errno 104] Connection reset by peer
+  실패 대구광역시: URLError: <urlopen error timed out>
+  실패 대한노인회 서울시연합회: RuntimeError: 목록에서 글을 한 건도 읽지 못함: https://seoulsenior.or.kr/bbs/board.php
+  실패 여수시: URLError: <urlopen error timed out>
+  실패 제주시: RuntimeError: 목록에서 글을 한 건도 읽지 못함: https://www.jejusi.go.kr/information/intro/news.do
+  실패 김해시: URLError: <urlopen error timed out>
+  실패 진주시: URLError: <urlopen error timed out>
+  실패 삼척시: RuntimeError: 목록에서 글을 한 건도 읽지 못함: https://www.samcheok.go.kr/media/00083/00089.web
+  실패 부산 영도구청: URLError: <urlopen error timed out>
